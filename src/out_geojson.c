@@ -158,10 +158,10 @@
     else                                                                      \
       {                                                                       \
         const size_t _len = 6 * len + 1;                                      \
-        char *_buf = (char *)malloc (_len);                                   \
+        char *_buf = (char *)MALLOC (_len);                                   \
         PREFIX fprintf (dat->fh, "\"" #name "\": \"%s\",\n",                  \
                         json_cquote (_buf, str, _len, dat->codepage));        \
-        free (_buf);                                                          \
+        FREE (_buf);                                                          \
       }                                                                       \
   }
 #define PAIR_S(name, str)                                                     \
@@ -389,7 +389,7 @@ normalize_polygon_orient (BITCODE_BL numpts, dwg_point_2d **const pts_p)
       // reverse and return a copy
       unsigned last = numpts - 1;
       dwg_point_2d *newpts
-          = (dwg_point_2d *)malloc (numpts * sizeof (BITCODE_2RD));
+          = (dwg_point_2d *)MALLOC (numpts * sizeof (BITCODE_2RD));
       // fprintf (stderr, "%u pts, sum %f: reverse orient\n", numpts, sum);
       for (unsigned i = 0; i < numpts; i++)
         {
@@ -490,7 +490,7 @@ geojson_text (const BITCODE_T text)
   if (u8 && u8 == text->str)
     {
       const size_t len = strlen (u8);
-      char *s = (char *)malloc (len + 1);
+      char *s = (char *)MALLOC (len + 1);
       if (s)
         memcpy (s, u8, len + 1);
       return s;
@@ -534,16 +534,16 @@ geojson_pair (Bit_Chain *restrict dat, const char *restrict key,
 {
   const size_t klen = 6 * strlen (key) + 1;
   const size_t vlen = 6 * strlen (value) + 1;
-  char *k = (char *)malloc (klen);
-  char *v = (char *)malloc (vlen);
+  char *k = (char *)MALLOC (klen);
+  char *v = (char *)MALLOC (vlen);
   if (k && v)
     {
       PREFIX fprintf (dat->fh, "\"%s\": \"%s\",\n",
                       json_cquote (k, key, klen, CP_UTF8),
                       json_cquote (v, value, vlen, CP_UTF8));
     }
-  free (k);
-  free (v);
+  FREE (k);
+  FREE (v);
 }
 
 // "key": "text", a string of any encoding as UTF-8. Nothing if NULL
@@ -580,9 +580,9 @@ geojson_insert_attribs (Bit_Chain *restrict dat,
       char **more;
       if (!tag || !*tag || geojson_key_used (tag, tags, num_tags)
           || !(more
-               = (char **)realloc (tags, (num_tags + 1) * sizeof (char *))))
+               = (char **)REALLOC (tags, (num_tags + 1) * sizeof (char *))))
         {
-          free (tag);
+          FREE (tag);
           continue;
         }
       tags = more;
@@ -592,8 +592,8 @@ geojson_insert_attribs (Bit_Chain *restrict dat,
       bit_free_T_utf8 (value, _obj->text_value);
     }
   for (i = 0; i < num_tags; i++)
-    free (tags[i]);
-  free (tags);
+    FREE (tags[i]);
+  FREE (tags);
 }
 
 // common properties
@@ -736,7 +736,7 @@ bulge_points (Dwg_Data *restrict dwg, const dwg_point_2d *restrict points,
       else
         total++;
     }
-  pts = (BITCODE_2BD *)malloc (total * sizeof (BITCODE_2BD));
+  pts = (BITCODE_2BD *)MALLOC (total * sizeof (BITCODE_2BD));
   if (!pts)
     return NULL;
   // pass 2: same segment counts as above
@@ -864,7 +864,7 @@ dwg_geojson_LWPOLYLINE (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
       LASTENDARRAY;
       LASTENDARRAY;
       if (changed)
-        free (pts);
+        FREE (pts);
     }
   else
     {
@@ -879,7 +879,7 @@ dwg_geojson_LWPOLYLINE (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
     }
   ENDGEOMETRY;
   ENDFEATURE;
-  free (bulge_pts);
+  FREE (bulge_pts);
   return 1;
 }
 
@@ -906,7 +906,7 @@ dwg_geojson_SPLINE (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
       pts = _obj->fit_pts;
     }
   else if (_obj->num_ctrl_pts > 0 && _obj->ctrl_pts
-           && (curve = (BITCODE_3DPOINT *)malloc (_obj->num_ctrl_pts
+           && (curve = (BITCODE_3DPOINT *)MALLOC (_obj->num_ctrl_pts
                                                   * sizeof (*curve))))
     {
       // the control points have a parent pointer: copy x, y, z
@@ -931,7 +931,7 @@ dwg_geojson_SPLINE (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
   LASTENDARRAY;
   ENDGEOMETRY;
   ENDFEATURE;
-  free (curve);
+  FREE (curve);
   return 1;
 }
 
@@ -950,7 +950,7 @@ polyline_2d_spline_points (const Dwg_Object *obj, BITCODE_BL *num_p)
   if (!k)
     return NULL;
   num = bezier_chain_flatten (bez, k, degree, SPLINE_GEOJSON_TOL, &curve);
-  free (bez);
+  FREE (bez);
   if (closed)
     num--;
   pts = num >= 2 ? (dwg_point_2d *)malloc (num * sizeof (dwg_point_2d)) : NULL;
@@ -959,7 +959,7 @@ polyline_2d_spline_points (const Dwg_Object *obj, BITCODE_BL *num_p)
       pts[j].x = curve[j].x;
       pts[j].y = curve[j].y;
     }
-  free (curve);
+  FREE (curve);
   if (pts)
     *num_p = (BITCODE_BL)num;
   return pts;
@@ -1111,7 +1111,7 @@ dwg_geojson_HATCH (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
   int n, num_areas = 0, i;
 
   if (!_obj->paths || !_obj->num_paths
-      || !(r = (hatch_ring *)calloc (_obj->num_paths, sizeof (hatch_ring))))
+      || !(r = (hatch_ring *)CALLOC (_obj->num_paths, sizeof (hatch_ring))))
     return 0;
   n = hatch_rings (_obj, r);
   hatch_ring_roles (r, n, _obj->style);
@@ -1130,8 +1130,8 @@ dwg_geojson_HATCH (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
       ENDFEATURE;
     }
   for (i = 0; i < n; i++)
-    free (r[i].pts);
-  free (r);
+    FREE (r[i].pts);
+  FREE (r);
   return num_areas ? 1 : 0;
 }
 
@@ -1167,7 +1167,7 @@ dwg_geojson_ELLIPSE (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
   if (closed)
     span = 2 * M_PI;
   num_pts = calc_curve_segments (obj->parent, hypot (a.x, a.y), span);
-  pts = (BITCODE_2BD *)malloc ((num_pts + 1) * sizeof (BITCODE_2BD));
+  pts = (BITCODE_2BD *)MALLOC ((num_pts + 1) * sizeof (BITCODE_2BD));
   if (!pts)
     {
       LOG_ERROR ("Out of memory");
@@ -1203,7 +1203,7 @@ dwg_geojson_ELLIPSE (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
     LASTENDARRAY;
   ENDGEOMETRY;
   ENDFEATURE;
-  free (pts);
+  FREE (pts);
   return 1;
 }
 
@@ -1408,10 +1408,10 @@ geojson_polyline_pface (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
     ret = geojson_rings (dat, obj, "AcDbEntity : AcDbPolyFaceMesh", is_last, 1,
                          rings, counts, nf);
 done:
-  free (verts);
-  free (ring_pts);
-  free (rings);
-  free (counts);
+  FREE (verts);
+  FREE (ring_pts);
+  FREE (rings);
+  FREE (counts);
   return ret;
 }
 
@@ -1466,10 +1466,10 @@ geojson_polyline_mesh (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
   ret = geojson_rings (dat, obj, "AcDbEntity : AcDbPolygonMesh", is_last, 0,
                        rings, counts, m + n);
 done:
-  free (verts);
-  free (lines);
-  free (rings);
-  free (counts);
+  FREE (verts);
+  FREE (lines);
+  FREE (rings);
+  FREE (counts);
   return ret;
 }
 
@@ -1617,7 +1617,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
             }
         ret = geojson_points (dat, obj, "AcDbEntity : AcDbMInsertBlock",
                               is_last, GJ_MULTIPOINT, pts, (BITCODE_BL)n);
-        free (pts);
+        FREE (pts);
         return ret;
       }
     case DWG_TYPE_POLYLINE_2D:
@@ -1638,7 +1638,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
                      : dwg_object_polyline_2d_get_points (obj, &error);
         if (error || !pts)
           {
-            free (pts);
+            FREE (pts);
             return 0;
           }
         bulges
@@ -1649,11 +1649,11 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
                 dwg, pts, bulges, numpts, _obj->flag & 1, &num_bulge_pts);
             if (bulge_pts)
               {
-                free (pts);
+                FREE (pts);
                 pts = bulge_pts;
                 numpts = num_bulge_pts;
               }
-            free (bulges);
+            FREE (bulges);
           }
         geojson_ocs_points (pts, numpts, _obj->extrusion, _obj->elevation);
 
@@ -1664,7 +1664,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
             orig = pts; // pts is already a new copy
             changed = normalize_polygon_orient (numpts, &pts); // RFC7946
             if (changed)
-              free (orig);
+              FREE (orig);
             GEOMETRY (Polygon)
             KEY (coordinates);
             ARRAY;
@@ -1674,7 +1674,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
             LASTVALUE_2DPOINT (pts[0].x, pts[0].y);
             LASTENDARRAY;
             LASTENDARRAY;
-            free (pts);
+            FREE (pts);
           }
         else
           {
@@ -1688,7 +1688,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
                 else
                   VALUE_2DPOINT (pts[j].x, pts[j].y);
               }
-            free (pts);
+            FREE (pts);
             LASTENDARRAY;
           }
         ENDGEOMETRY;
@@ -1721,7 +1721,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
                 VALUE_3DPOINT (pts[j].x, pts[j].y, pts[j].z);
               }
           }
-        free (pts);
+        FREE (pts);
         LASTENDARRAY;
         ENDGEOMETRY;
         ENDFEATURE;
@@ -1744,7 +1744,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
             LOG_ERROR ("Invalid angles");
             return DWG_ERR_VALUEOUTOFBOUNDS;
           }
-        pts = (BITCODE_2BD *)malloc ((num_pts + 1) * sizeof (BITCODE_2BD));
+        pts = (BITCODE_2BD *)MALLOC ((num_pts + 1) * sizeof (BITCODE_2BD));
         if (!pts)
           {
             LOG_ERROR ("Out of memory");
@@ -1769,7 +1769,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
         LASTENDARRAY;
         ENDGEOMETRY;
         ENDFEATURE;
-        free (pts);
+        FREE (pts);
         return 1;
       }
     case DWG_TYPE_CIRCLE:
@@ -1778,7 +1778,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
         BITCODE_2BD ctr = { _obj->center.x, _obj->center.y };
         int num_pts = calc_curve_segments (dwg, _obj->radius, 2 * M_PI);
         BITCODE_2BD *pts
-            = (BITCODE_2BD *)malloc (num_pts * sizeof (BITCODE_2BD));
+            = (BITCODE_2BD *)MALLOC (num_pts * sizeof (BITCODE_2BD));
         if (!pts)
           {
             LOG_ERROR ("Out of memory");
@@ -1800,7 +1800,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
         LASTENDARRAY;
         ENDGEOMETRY;
         ENDFEATURE;
-        free (pts);
+        FREE (pts);
         return 1;
       }
     case DWG_TYPE_LINE:
@@ -1956,7 +1956,7 @@ dwg_geojson_object (Bit_Chain *restrict dat, Dwg_Data *restrict dwg,
           pts[n++] = pts[0];
         ret = geojson_points (dat, obj, "AcDbEntity : AcDbMline", is_last,
                               GJ_LINESTRING, pts, n);
-        free (pts);
+        FREE (pts);
         return ret;
       }
     case DWG_TYPE_LWPOLYLINE:

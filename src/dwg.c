@@ -249,7 +249,7 @@ dat_read_file (Bit_Chain *restrict dat, FILE *restrict fp,
                  "): %s",
                  size, dat->size, filename);
       fclose (fp);
-      free (dat->chain);
+      FREE (dat->chain);
       dat->chain = NULL;
       dat->fh = NULL;
       dat->size = 0;
@@ -284,7 +284,7 @@ dat_read_size (Bit_Chain *restrict dat)
     {
       fclose (dat->fh);
       dat->fh = NULL;
-      free (dat->chain);
+      FREE (dat->chain);
       dat->chain = NULL;
       return DWG_ERR_IOERROR;
     }
@@ -370,7 +370,7 @@ dat_read_stream (Bit_Chain *restrict dat, FILE *restrict fp)
       LOG_ERROR ("Could not read from stream (%" PRIuSIZE " out of %" PRIuSIZE
                  ")\n",
                  size, dat->size);
-      free (dat->chain);
+      FREE (dat->chain);
       dat->chain = NULL;
       dat->fh = fp;
       dat_unmap_file (dat);
@@ -786,7 +786,7 @@ dwg_write_file (const char *restrict filename, const Dwg_Data *restrict dwg)
     {
       LOG_ERROR ("Failed to write data into the file: %s", filename);
       fclose (fh);
-      free (dat.chain);
+      FREE (dat.chain);
       dat.chain = NULL;
       dat.size = 0;
       return error | DWG_ERR_IOERROR;
@@ -795,7 +795,7 @@ dwg_write_file (const char *restrict filename, const Dwg_Data *restrict dwg)
 
   if (dat.size > 0)
     {
-      free (dat.chain);
+      FREE (dat.chain);
       dat.chain = NULL;
       dat.size = 0;
     }
@@ -2331,10 +2331,10 @@ dwg_style_font_file (const Dwg_Object_STYLE *restrict style,
         font_file = strdup (font_file);
       if (font_file && *font_file)
         {
-          free (typeface);
+          FREE (typeface);
           return font_file;
         }
-      free (font_file);
+      FREE (font_file);
     }
   return typeface;
 }
@@ -2442,7 +2442,7 @@ dwg_obj_set_sab (Dwg_Object *restrict obj, unsigned char *restrict data,
   sol = obj->tio.entity->tio._3DSOLID;
   if (!sol)
     return DWG_ERR_INVALIDTYPE;
-  free (sol->acis_data);
+  FREE (sol->acis_data);
   sol->acis_data = data;
   sol->sab_size = size;
   sol->version = 2;
@@ -3198,11 +3198,11 @@ dwg_find_dicthandle_objname (Dwg_Data *restrict dwg, BITCODE_H dict,
           && (strEQ (name, hdlname) || !strcasecmp (name, hdlname)))
         {
           if (isnew)
-            free (hdlname);
+            FREE (hdlname);
           return hdlv[i];
         }
       if (ok && isnew && hdlname)
-        free (hdlname);
+        FREE (hdlname);
     }
   return NULL;
 }
@@ -3516,7 +3516,7 @@ dwg_find_tablehandle (Dwg_Data *restrict dwg, const char *restrict name,
         {
           LOG_INSANE ("Found exact %s\n", name);
           if (isnew)
-            free (hdlname);
+            FREE (hdlname);
 
           if (strEQc (table, "LTYPE"))
             {
@@ -3543,7 +3543,7 @@ dwg_find_tablehandle (Dwg_Data *restrict dwg, const char *restrict name,
           return hdlv[i];
         }
       if (ok && isnew && hdlname)
-        free (hdlname);
+        FREE (hdlname);
     }
 
   // then the first ignoring case
@@ -3566,11 +3566,11 @@ dwg_find_tablehandle (Dwg_Data *restrict dwg, const char *restrict name,
         {
           LOG_INSANE ("Found %s\n", name);
           if (isnew)
-            free (hdlname);
+            FREE (hdlname);
           return hdlv[i];
         }
       if (ok && isnew && hdlname)
-        free (hdlname);
+        FREE (hdlname);
     }
 
   LOG_INSANE ("Not found in %u APPID entries\n", num_entries);
@@ -4449,7 +4449,7 @@ dwg_sections_init (Dwg_Data *dwg)
       return DWG_ERR_INVALIDDWG;
     }
 
-  free (dwg->header.section);
+  FREE (dwg->header.section);
   // zero-based, including THUMBNAIL
   dwg->header.section = (Dwg_Section *)calloc (dwg->header.num_sections + 2,
                                                sizeof (Dwg_Section));
@@ -4772,7 +4772,7 @@ ordered_ref_add (Dwg_Data *dwg, Dwg_Object_Ref *ref)
               // realloc failure,back to linear search
               if (NULL != dwg->object_ordered_ref)
                 {
-                  free (dwg->object_ordered_ref);
+                  FREE (dwg->object_ordered_ref);
                   dwg->object_ordered_ref = NULL;
                 }
               dwg->num_object_ordered_refs = (BITCODE_BL)-1;
@@ -4937,7 +4937,7 @@ gfx_PS (Gfx_Reader *restrict r, char **restrict out, const BITCODE_RS cp)
   u8 = bit_TV_to_utf8 (*out, cp);
   if (u8 && u8 != *out)
     {
-      free (*out);
+      FREE (*out);
       *out = u8;
     }
   return true;
@@ -4964,7 +4964,7 @@ gfx_PUS (Gfx_Reader *restrict r, char **restrict out)
   if (r->pos > r->end)
     r->pos = r->end;
   *out = bit_TU_to_utf8 (wstr);
-  free (wstr);
+  FREE (wstr);
   return *out != NULL;
 }
 
@@ -5125,11 +5125,11 @@ dwg_free_proxy_graphics (Dwg_Proxy_Graphic *graphics, const BITCODE_BL num)
     return;
   for (BITCODE_BL i = 0; i < num; i++)
     {
-      free (graphics[i].points);
-      free (graphics[i].text);
-      free (graphics[i].data);
+      FREE (graphics[i].points);
+      FREE (graphics[i].text);
+      FREE (graphics[i].data);
     }
-  free (graphics);
+  FREE (graphics);
 }
 
 EXPORT int
@@ -5184,8 +5184,8 @@ dwg_proxy_graphics (const Dwg_Object_Entity *restrict ent,
       if (!gfx_decode_chunk (&r, &g[n], cp))
         {
           // not decodable or truncated: keep the raw payload
-          free (g[n].points);
-          free (g[n].text);
+          FREE (g[n].points);
+          FREE (g[n].text);
           g[n].points = NULL;
           g[n].text = NULL;
           g[n].num_points = 0;
