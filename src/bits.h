@@ -87,7 +87,7 @@ typedef struct _bit_chain
 
 #define EMPTY_CHAIN(size)                                                     \
   {                                                                           \
-    NULL, size, 0UL, 0UL, 0, 0, R_INVALID, R_INVALID, NULL, 0, (size_t)-1, 0  \
+    NULL, size, 0UL, 0UL, 0, 0, R_INVALID, R_INVALID, NULL, (size_t)-1, 0     \
   }
 
 #define TU_to_int(b) le16toh (((uint16_t)b[1] << 8) + b[0])

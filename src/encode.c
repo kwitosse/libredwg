@@ -3122,7 +3122,7 @@ dwg_encode (Dwg_Data *restrict dwg, Bit_Chain *restrict dat)
                       obj->fixedtype == DWG_TYPE_TABLEGEOMETRY
                       /* || obj->fixedtype == DWG_TYPE_MATERIAL */))
 #  endif
-          )
+                  ))
             {
               fixup++;
               break;
